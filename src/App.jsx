@@ -8,6 +8,7 @@ import { cafes } from "./cafes.js";
 gsap.registerPlugin(ScrollTrigger);
 
 const img = (name) => `${import.meta.env.BASE_URL}img/${name}`;
+const FRAMES = 121;
 const count = (tag) => cafes.filter((c) => c.tags.includes(tag)).length;
 
 const ENVIES = [
@@ -38,6 +39,25 @@ export default function App() {
     goTo("#carte");
   };
 
+  const canvasRef = useRef(null);
+  const imagesRef = useRef([]);
+
+  const dessiner = (i) => {
+    const canvas = canvasRef.current;
+    const image = imagesRef.current[i];
+    if (!canvas || !image?.complete || !image.naturalWidth) return;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  };
+
+  useLayoutEffect(() => {
+    imagesRef.current = Array.from({ length: FRAMES }, (_, i) => {
+      const im = new Image();
+      im.src = `${import.meta.env.BASE_URL}sequence/moka-${String(i + 1).padStart(3, "0")}.webp`;
+      if (i === 0) im.onload = () => dessiner(0);
+      return im;
+    });
+  }, []);
+
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
@@ -58,15 +78,21 @@ export default function App() {
       hero
         .to(".hero-gauche", { xPercent: -45, ease: "none" }, 0)
         .to(".hero-droite", { xPercent: 45, ease: "none" }, 0)
-        .to(".hero-moka-entiere", { opacity: 0, scale: 1.15, ease: "none", duration: 0.45 }, 0)
-        .fromTo(".hero-moka", { scale: 0.9 }, { scale: 1.35, yPercent: 8, ease: "none" }, 0)
-        .fromTo(".hero-moka", { opacity: 0 }, { opacity: 1, ease: "none", duration: 0.45 }, 0)
-        .fromTo(".hero-grains", { yPercent: -20, opacity: 0 }, { yPercent: 30, opacity: 0.55, scale: 1, ease: "none" }, 0)
         .to(".hero-bas", { opacity: 0, y: 40, ease: "none", duration: 0.3 }, 0);
 
       // Entrée au chargement
       gsap.from(".hero-gauche, .hero-droite", { y: 80, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.12 });
-      gsap.from(".hero-moka-entiere", { y: -120, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
+      gsap.from(".hero-video", { y: -80, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
+
+      // La vidéo Kling, image par image, pilotée par le scroll
+      const etat = { frame: 0 };
+      gsap.to(etat, {
+        frame: FRAMES - 1,
+        snap: "frame",
+        ease: "none",
+        scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: 0.4 },
+        onUpdate: () => dessiner(Math.round(etat.frame)),
+      });
 
       // 2. Verser
       gsap.timeline({ scrollTrigger: { trigger: "#verser", start: "top bottom", end: "bottom top", scrub: 0.6 } })
@@ -119,8 +145,8 @@ export default function App() {
 
       <main>
         {/* 1. HERO */}
-        <section id="hero" aria-label="Accueil" className="relative h-[220vh]">
-          <div className="sticky top-0 flex h-screen flex-col justify-between overflow-hidden px-5 pt-24 pb-8 md:px-12">
+        <section id="hero" aria-label="Accueil" className="relative h-[320vh]">
+          <div className="sticky top-0 flex h-screen flex-col justify-between overflow-hidden bg-creme px-5 pt-24 pb-8 md:px-12">
             <p className="text-xs font-semibold tracking-[0.08em]">BRUXELLES <span className="mx-2">›</span> CAFÉS DE SPÉCIALITÉ</p>
 
             <h1 className="relative z-10 flex flex-wrap items-baseline justify-between gap-x-10 leading-[0.85] font-normal">
@@ -129,18 +155,15 @@ export default function App() {
             </h1>
 
             <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center pt-10 mix-blend-multiply">
-              <img
-                src={img("moka-entiere.webp")}
-                alt="Une cafetière moka dans laquelle tombent des grains de café"
-                className="hero-moka-entiere fondu col-start-1 row-start-1 w-[min(92vw,1000px,120vh)]"
+              <canvas
+                ref={canvasRef}
+                width={1260}
+                height={720}
+                role="img"
+                aria-label="Une cafetière moka s'ouvre puis éclate en un nuage de grains de café"
+                className="hero-video fondu aspect-[1260/720] w-[min(94vw,1100px,140vh)]"
               />
-              <img src={img("moka.webp")} alt="" className="hero-moka fondu col-start-1 row-start-1 w-[min(92vw,1000px,120vh)]" />
             </div>
-            <img
-              src={img("grains.webp")}
-              alt=""
-              className="hero-grains fondu pointer-events-none absolute inset-x-0 top-0 z-30 mx-auto w-[min(110vw,1400px)]"
-            />
 
             <div className="hero-bas relative z-40 flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-[320px]">
