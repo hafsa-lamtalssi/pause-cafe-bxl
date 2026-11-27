@@ -1,281 +1,246 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import L from "leaflet";
-import { cafes, quartiers, TAGS } from "./cafes.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import Guide from "./Guide.jsx";
+import { cafes } from "./cafes.js";
 
-const CENTER = [50.8424, 4.3540];
+gsap.registerPlugin(ScrollTrigger);
 
-const pinIcon = (active) =>
-  L.divIcon({
-    className: "",
-    html: `<div class="pin ${active ? "is-active" : ""}"><span></span></div>`,
-    iconSize: [30, 30],
-    iconAnchor: [4, 30],
-  });
+const img = (name) => `${import.meta.env.BASE_URL}img/${name}`;
+const count = (tag) => cafes.filter((c) => c.tags.includes(tag)).length;
 
-function FlyTo({ cafe }) {
-  const map = useMap();
-  useEffect(() => {
-    if (cafe) map.flyTo(cafe.coords, 16, { duration: 0.8 });
-  }, [cafe, map]);
-  return null;
-}
+const ENVIES = [
+  { tag: "terrasse", kicker: "Terrasse", label: "Au soleil", desc: "Pour les jours où Bruxelles sort le soleil." },
+  { tag: "torref", kicker: "Torréfié ici", label: "Grillé sur place", desc: "Le café torréfié par ceux qui le servent." },
+  { tag: "laptop", kicker: "Laptop", label: "Pour travailler", desc: "Une table, de la place, personne ne vous presse." },
+  { tag: "original", kicker: "Original", label: "Pas comme ailleurs", desc: "Vinyles, décor d'horreur, espresso du monde." },
+];
 
-function ResizeOnShow({ view }) {
-  const map = useMap();
-  useEffect(() => {
-    const t = setTimeout(() => map.invalidateSize(), 50);
-    return () => clearTimeout(t);
-  }, [view, map]);
-  return null;
-}
-
-function directionsUrl(address) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
-}
+const Arrow = ({ className = "" }) => (
+  <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
 
 export default function App() {
-  const [query, setQuery] = useState("");
-  const [quartier, setQuartier] = useState("");
+  const root = useRef(null);
+  const lenisRef = useRef(null);
   const [tags, setTags] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [view, setView] = useState("liste"); // mobile uniquement
-  const itemRefs = useRef({});
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return cafes.filter(
-      (c) =>
-        (!q || `${c.name} ${c.quartier} ${c.note}`.toLowerCase().includes(q)) &&
-        (!quartier || c.quartier === quartier) &&
-        tags.every((t) => c.tags.includes(t))
-    );
-  }, [query, quartier, tags]);
-
-  const selected = cafes.find((c) => c.id === selectedId) ?? null;
-
-  const toggleTag = (t) =>
-    setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
-
-  const reset = () => {
-    setQuery("");
-    setQuartier("");
-    setTags([]);
+  const goTo = (target) => {
+    if (lenisRef.current) lenisRef.current.scrollTo(target, { offset: -20 });
+    else document.querySelector(target)?.scrollIntoView();
   };
 
-  const select = (id, fromMap = false) => {
-    setSelectedId((cur) => (cur === id && !fromMap ? null : id));
-    if (fromMap) {
-      setView("liste");
-      requestAnimationFrame(() =>
-        itemRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "nearest" })
-      );
-    }
+  const pickEnvie = (tag) => {
+    setTags([tag]);
+    goTo("#carte");
   };
 
-  const hasFilters = query || quartier || tags.length > 0;
+  useLayoutEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+
+    const lenis = new Lenis({ lerp: 0.09 });
+    lenisRef.current = lenis;
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    const ctx = gsap.context(() => {
+      // 1. Hero : les mots s'écartent, la moka s'approche, les grains passent devant
+      const hero = gsap.timeline({
+        scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: 0.6 },
+      });
+      hero
+        .to(".hero-gauche", { xPercent: -45, ease: "none" }, 0)
+        .to(".hero-droite", { xPercent: 45, ease: "none" }, 0)
+        .to(".hero-moka", { scale: 1.35, yPercent: 8, ease: "none" }, 0)
+        .fromTo(".hero-grains", { yPercent: -20, opacity: 0 }, { yPercent: 30, opacity: 0.9, scale: 1.1, ease: "none" }, 0)
+        .to(".hero-bas", { opacity: 0, y: 40, ease: "none" }, 0);
+
+      // Entrée au chargement
+      gsap.from(".hero-gauche, .hero-droite", { y: 80, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.12 });
+      gsap.from(".hero-moka", { y: -120, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
+
+      // 2. Verser
+      gsap.timeline({ scrollTrigger: { trigger: "#verser", start: "top bottom", end: "bottom top", scrub: 0.6 } })
+        .fromTo(".verser-mot", { xPercent: -25 }, { xPercent: 10, ease: "none" }, 0)
+        .fromTo(".doucement-mot", { xPercent: 25 }, { xPercent: -10, ease: "none" }, 0)
+        .fromTo(".verser-img", { yPercent: 12, scale: 1.08 }, { yPercent: -6, scale: 1, ease: "none" }, 0);
+
+      // 3. Sip
+      gsap.fromTo(".sip-mot", { scale: 0.55, opacity: 0.3 }, {
+        scale: 1, opacity: 1, ease: "none",
+        scrollTrigger: { trigger: "#sip", start: "top bottom", end: "center center", scrub: 0.6 },
+      });
+
+      // 4. Trouve ta tasse
+      gsap.timeline({ scrollTrigger: { trigger: "#envies", start: "top 85%", end: "center center", scrub: 0.6 } })
+        .from(".tasse-img", { scale: 0.8, yPercent: 15, ease: "none" }, 0)
+        .from(".envie-g", { xPercent: -60, rotate: -8, opacity: 0, ease: "none", stagger: 0.05 }, 0)
+        .from(".envie-d", { xPercent: 60, rotate: 8, opacity: 0, ease: "none", stagger: 0.05 }, 0);
+    }, root);
+
+    return () => {
+      ctx.revert();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
   return (
-    <div className="flex h-full flex-col">
-      {/* En-tête */}
-      <header className="bg-facade text-papier">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3 px-5 pt-5 pb-6 md:px-8 md:pt-7">
-          <div>
-            <p className="flex items-center gap-2 text-lg font-bold tracking-tight">
-              <span className="inline-block size-5 rounded-full border-[5px] border-lait" aria-hidden="true" />
-              Pause
-            </p>
-            <h1 className="mt-3 max-w-[18ch] text-balance text-[2.5rem] leading-[0.95] font-extrabold tracking-tight [font-stretch:78%] md:text-6xl">
-              Où prendre un café à Bruxelles
-            </h1>
+    <div ref={root} className="overflow-x-clip">
+      <a href="#carte" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-moka focus:px-4 focus:py-2 focus:text-creme">
+        Aller à la carte
+      </a>
+
+      {/* Navigation */}
+      <header className="fixed inset-x-0 top-0 z-40 bg-creme/80 backdrop-blur-md">
+        <nav aria-label="Navigation principale" className="flex items-center justify-between gap-4 px-5 py-4 md:px-12">
+          <a href="#" className="text-[1.05rem] font-bold tracking-[0.04em] no-underline">
+            PAUSE <span className="font-normal">/ BXL</span>
+          </a>
+          <div className="flex items-center gap-2 text-sm md:gap-6">
+            <button onClick={() => goTo("#envies")} className="hidden min-h-11 px-2 md:block">Envies</button>
+            <button onClick={() => goTo("#carte")} className="hidden min-h-11 px-2 md:block">Carte</button>
+            <button onClick={() => goTo("#carte")} className="min-h-11 rounded-full bg-moka px-5 font-semibold text-creme hover:bg-espresso">
+              Trouver un café
+            </button>
           </div>
-          <p className="max-w-[38ch] text-[0.975rem] leading-snug text-papier/80">
-            {cafes.length} adresses de café de spécialité, du canal à Schaerbeek.
-            Filtrez par envie, la carte suit.
-          </p>
-        </div>
+        </nav>
       </header>
 
-      {/* Bascule mobile */}
-      <div className="flex border-b border-trait bg-papier lg:hidden" role="tablist" aria-label="Affichage">
-        {["liste", "carte"].map((v) => (
-          <button
-            key={v}
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={`flex-1 py-3 text-sm font-semibold capitalize ${
-              view === v ? "border-b-[3px] border-facade text-encre" : "text-gris"
-            }`}
-          >
-            {v === "liste" ? `Liste (${results.length})` : "Carte"}
-          </button>
-        ))}
-      </div>
+      <main>
+        {/* 1. HERO */}
+        <section id="hero" aria-label="Accueil" className="relative h-[220vh]">
+          <div className="sticky top-0 flex h-screen flex-col justify-between overflow-hidden px-5 pt-24 pb-8 md:px-12">
+            <p className="text-xs font-semibold tracking-[0.08em]">BRUXELLES <span className="mx-2">›</span> CAFÉS DE SPÉCIALITÉ</p>
 
-      <main className="grid min-h-0 flex-1 lg:grid-cols-[minmax(380px,460px)_1fr]">
-        {/* Panneau liste */}
-        <section
-          aria-label="Liste des cafés"
-          className={`min-h-0 flex-col overflow-y-auto border-r border-trait ${
-            view === "liste" ? "flex" : "hidden"
-          } lg:flex`}
-        >
-          <div className="sticky top-0 z-10 space-y-3 border-b border-trait bg-papier/95 px-5 py-4 backdrop-blur md:px-6">
-            <div className="flex gap-2">
-              <label className="sr-only" htmlFor="q">Rechercher un café</label>
-              <input
-                id="q"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Nom, quartier, gaufres…"
-                className="min-w-0 flex-1 rounded-lg border border-trait bg-white px-3 py-2.5 text-[0.95rem] placeholder:text-gris/70 focus:border-facade focus:outline-none"
-              />
-              <label className="sr-only" htmlFor="quartier">Quartier</label>
-              <select
-                id="quartier"
-                value={quartier}
-                onChange={(e) => setQuartier(e.target.value)}
-                className="rounded-lg border border-trait bg-white px-3 py-2.5 text-[0.95rem] focus:border-facade focus:outline-none"
-              >
-                <option value="">Tous les quartiers</option>
-                {quartiers.map((q) => (
-                  <option key={q}>{q}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Envies">
-              {Object.entries(TAGS).map(([key, label]) => {
-                const on = tags.includes(key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleTag(key)}
-                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
-                      on
-                        ? "border-facade bg-facade text-papier"
-                        : "border-trait bg-white text-encre hover:border-facade"
-                    }`}
-                  >
-                    {label}
+            <h1 className="relative z-10 flex flex-wrap items-baseline justify-between gap-x-10 leading-[0.85] font-normal">
+              <span className="hero-gauche font-bloc text-[clamp(4.5rem,13vw,13rem)]">PAUSE</span>
+              <span className="hero-droite font-retro text-[clamp(4.5rem,13vw,13rem)] text-rouille">café</span>
+            </h1>
+
+            <img
+              src={img("moka.webp")}
+              alt=""
+              className="hero-moka fondu pointer-events-none absolute top-1/2 left-1/2 z-20 w-[min(92vw,1100px)] -translate-x-1/2 -translate-y-1/2"
+            />
+            <img
+              src={img("grains.webp")}
+              alt=""
+              className="hero-grains fondu pointer-events-none absolute top-0 left-1/2 z-30 w-[min(110vw,1400px)] -translate-x-1/2"
+            />
+
+            <div className="hero-bas relative z-40 flex flex-wrap items-end justify-between gap-6">
+              <div className="max-w-[320px]">
+                <p className="text-[0.95rem] leading-relaxed">
+                  18 cafés de spécialité, du canal à Schaerbeek. On a fait le tri, à vous de choisir votre pause.
+                </p>
+                <div className="mt-5 flex items-center gap-3">
+                  <button onClick={() => goTo("#carte")} className="min-h-12 rounded-full bg-moka px-6 text-sm font-semibold text-creme hover:bg-espresso">
+                    Voir la carte
                   </button>
-                );
-              })}
+                  <button onClick={() => goTo("#envies")} aria-label="Voir les envies" className="grid size-12 place-items-center rounded-full border-2 border-moka hover:bg-moka hover:text-creme">
+                    <Arrow />
+                  </button>
+                </div>
+              </div>
+              <p className="hidden items-center gap-4 text-sm md:flex">
+                <Arrow />
+                <span className="block h-0.5 w-24 bg-moka/20"><span className="block h-0.5 w-8 bg-moka" /></span>
+                Moudre, verser, siroter
+              </p>
             </div>
           </div>
+        </section>
 
-          <p className="px-5 pt-4 text-sm text-gris md:px-6" aria-live="polite">
-            {results.length} café{results.length > 1 ? "s" : ""}
-            {hasFilters && (
-              <>
-                {" "}·{" "}
-                <button onClick={reset} className="font-semibold text-facade underline underline-offset-2">
-                  Effacer les filtres
-                </button>
-              </>
-            )}
+        {/* 2. VERSER */}
+        <section id="verser" aria-labelledby="verser-titre" className="relative overflow-hidden bg-creme pt-24 pb-10">
+          <p className="px-5 text-xs font-semibold tracking-[0.08em] md:px-12">TORRÉFIÉ À BRUXELLES</p>
+          <h2 id="verser-titre" className="relative z-0 mt-2 font-normal leading-[0.82]">
+            <span className="verser-mot block px-5 font-bloc text-[clamp(3.5rem,10vw,9.5rem)] md:px-12">VERSER</span>
+            <span className="doucement-mot block pr-5 text-right font-retro text-[clamp(5rem,17vw,16rem)] text-caramel md:pr-12">doucement</span>
+          </h2>
+          <img
+            src={img("verser.webp")}
+            alt="Une bouilloire verse de l'eau chaude sur un filtre V60 posé sur une carafe, à côté d'un pot en terre cuite et de grains de café"
+            className="verser-img fondu relative z-10 -mt-[12vw] w-full"
+          />
+          <p className="mx-auto mt-4 max-w-[52ch] px-5 text-center text-lg text-grain">
+            V60, espresso ou batch brew : les adresses de ce guide servent des cafés de saison, torréfiés avec soin.
           </p>
+        </section>
 
-          {results.length === 0 ? (
-            <div className="px-5 py-10 md:px-6">
-              <p className="text-lg font-semibold">Aucun café ne correspond à tous ces filtres.</p>
-              <p className="mt-1 text-gris">Retirez une envie ou changez de quartier.</p>
-              <button
-                onClick={reset}
-                className="mt-4 rounded-lg bg-facade px-4 py-2.5 font-semibold text-papier hover:bg-facade-2"
-              >
-                Effacer les filtres
-              </button>
+        {/* 3. SIP */}
+        <div aria-hidden="true" className="relative h-24 overflow-hidden bg-creme">
+          <svg viewBox="0 0 2880 100" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-24 w-[200%] animate-[vague_11s_linear_infinite]">
+            <path d="M0 50 Q 180 0 360 50 T 720 50 T 1080 50 T 1440 50 T 1800 50 T 2160 50 T 2520 50 T 2880 50 V 100 H 0 Z" fill="#3B2216" />
+          </svg>
+        </div>
+        <section id="sip" aria-label="Siroter" className="bg-espresso px-5 py-16 text-center text-creme md:px-12">
+          <p className="sip-mot font-retro text-[clamp(7rem,20vw,19rem)] leading-[0.85]">Sip</p>
+          <p className="mx-auto mt-6 max-w-[40ch] text-lg text-creme/75">
+            Espresso au comptoir, filtre en terrasse ou flat white devant le laptop.
+          </p>
+        </section>
+        <div aria-hidden="true" className="relative h-24 overflow-hidden bg-creme">
+          <svg viewBox="0 0 2880 100" preserveAspectRatio="none" className="absolute top-0 left-0 h-24 w-[200%] animate-[vague_15s_linear_infinite_reverse]">
+            <path d="M0 50 Q 180 100 360 50 T 720 50 T 1080 50 T 1440 50 T 1800 50 T 2160 50 T 2520 50 T 2880 50 V 0 H 0 Z" fill="#3B2216" />
+          </svg>
+        </div>
+
+        {/* 4. TROUVE TA TASSE */}
+        <section id="envies" aria-labelledby="envies-titre" className="relative px-5 pt-10 pb-20 md:px-12">
+          <h2 id="envies-titre" className="mx-auto max-w-[9ch] text-center font-bloc text-[clamp(3.5rem,8vw,7rem)] leading-[0.92] font-normal">
+            TROUVE TA TASSE
+          </h2>
+          <div className="relative mt-4">
+            <div aria-hidden="true" className="absolute top-[8%] left-1/2 z-10 flex -translate-x-1/2 gap-6">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="block h-16 w-1 rounded-full bg-moka/15" style={{ animation: `vapeur 3.4s ease-in-out ${i * 1.1}s infinite` }} />
+              ))}
             </div>
-          ) : (
-            <ul className="px-3 py-2 md:px-4">
-              {results.map((c) => {
-                const open = c.id === selectedId;
-                return (
-                  <li key={c.id} ref={(el) => (itemRefs.current[c.id] = el)}>
-                    <article
-                      className={`rounded-xl px-3 py-4 transition-colors md:px-4 ${
-                        open ? "bg-lait/45" : "hover:bg-trait/40"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => select(c.id)}
-                        aria-expanded={open}
-                        className="block w-full text-left"
-                      >
-                        <div className="flex items-baseline justify-between gap-3">
-                          <h2 className="text-xl font-bold tracking-tight [font-stretch:88%]">{c.name}</h2>
-                          <span className="shrink-0 text-sm text-gris">{c.quartier}</span>
-                        </div>
-                        <p className="mt-1 max-w-[52ch] text-[0.95rem] leading-snug text-gris">{c.note}</p>
-                      </button>
+            <img src={img("tasse.webp")} alt="Une tasse de flat white avec un dessin de latte art" className="tasse-img fondu mx-auto w-full max-w-[1400px]" />
 
-                      {open && (
-                        <div className="mt-3 space-y-2 text-[0.95rem]">
-                          <p>{c.address}</p>
-                          {c.hours && <p className="text-gris">{c.hours}</p>}
-                          {c.tags.length > 0 && (
-                            <ul className="flex flex-wrap gap-1.5 pt-1">
-                              {c.tags.map((t) => (
-                                <li key={t} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium">
-                                  {TAGS[t]}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          <a
-                            href={directionsUrl(c.address)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-2 inline-block rounded-lg bg-facade px-4 py-2 font-semibold text-papier hover:bg-facade-2"
-                          >
-                            Itinéraire
-                          </a>
-                        </div>
-                      )}
-                    </article>
-                  </li>
-                );
-              })}
+            <ul className="relative z-20 mt-[-6vw] grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {ENVIES.map((e, i) => (
+                <li key={e.tag} className={i < 2 ? "envie-g" : "envie-d"}>
+                  <button
+                    type="button"
+                    onClick={() => pickEnvie(e.tag)}
+                    className={`group flex h-full w-full flex-col gap-2 rounded-[1.75rem] bg-mousse p-6 text-left shadow-[0_30px_50px_-32px_rgba(42,24,16,.55)] transition-transform hover:-translate-y-1 ${
+                      i === 1 || i === 2 ? "lg:-translate-y-8 lg:hover:-translate-y-9" : ""
+                    }`}
+                  >
+                    <span className="text-xs font-bold tracking-[0.08em] text-grain">{e.kicker.toUpperCase()}</span>
+                    <span className="font-retro text-3xl leading-tight">{e.label}</span>
+                    <span className="text-[0.95rem] leading-snug text-grain">{e.desc}</span>
+                    <span className="mt-auto flex items-center justify-between pt-4">
+                      <span className="text-sm font-semibold">{count(e.tag)} café{count(e.tag) > 1 ? "s" : ""}</span>
+                      <span className="grid size-11 place-items-center rounded-full bg-moka text-creme transition-transform group-hover:translate-x-1">
+                        <Arrow />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
-          )}
-
-          <footer className="mt-auto border-t border-trait px-5 py-5 text-xs leading-relaxed text-gris md:px-6">
-            Adresses tirées de visit.brussels et du Fooding (novembre 2026). Les horaires changent :
-            vérifiez avant de vous déplacer. Projet réalisé par Hafsa Lamtalssi.
-          </footer>
+          </div>
         </section>
 
-        {/* Carte */}
-        <section
-          aria-label="Carte des cafés"
-          className={`relative min-h-[60vh] ${view === "carte" ? "block" : "hidden"} lg:block lg:min-h-0`}
-        >
-          <MapContainer center={CENTER} zoom={13} scrollWheelZoom className="absolute inset-0 h-full w-full">
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-            />
-            {results.map((c) => (
-              <Marker
-                key={c.id}
-                position={c.coords}
-                icon={pinIcon(c.id === selectedId)}
-                title={c.name}
-                alt={c.name}
-                zIndexOffset={c.id === selectedId ? 1000 : 0}
-                eventHandlers={{ click: () => select(c.id, true) }}
-              />
-            ))}
-            <FlyTo cafe={selected} />
-            <ResizeOnShow view={view} />
-          </MapContainer>
-        </section>
+        {/* 5. GUIDE */}
+        <Guide tags={tags} setTags={setTags} />
       </main>
+
+      <footer className="border-t border-moka/10 px-5 py-6 text-sm text-grain md:px-12">
+        Adresses tirées de visit.brussels et du Fooding (novembre 2026). Les horaires changent : vérifiez avant de vous déplacer.
+        Projet réalisé par Hafsa Lamtalssi.
+      </footer>
     </div>
   );
 }
