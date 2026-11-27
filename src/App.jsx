@@ -128,7 +128,7 @@ export default function App() {
             <img
               src={img("moka.webp")}
               alt=""
-              className="hero-moka fondu pointer-events-none absolute top-1/2 left-1/2 z-20 w-[min(92vw,1100px)] -translate-x-1/2 -translate-y-1/2"
+              className="hero-moka fondu pointer-events-none absolute top-[52%] left-1/2 z-20 w-[min(92vw,1000px,135vh)] -translate-x-1/2 -translate-y-1/2"
             />
             <img
               src={img("grains.webp")}
