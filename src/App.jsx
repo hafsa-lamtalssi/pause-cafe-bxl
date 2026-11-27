@@ -53,17 +53,20 @@ export default function App() {
       // 1. Hero : les mots s'écartent, la moka s'approche, les grains passent devant
       const hero = gsap.timeline({
         scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: 0.6 },
+        defaults: { duration: 1 },
       });
       hero
         .to(".hero-gauche", { xPercent: -45, ease: "none" }, 0)
         .to(".hero-droite", { xPercent: 45, ease: "none" }, 0)
-        .to(".hero-moka", { scale: 1.35, yPercent: 8, ease: "none" }, 0)
-        .fromTo(".hero-grains", { yPercent: -20, opacity: 0 }, { yPercent: 30, opacity: 0.9, scale: 1.1, ease: "none" }, 0)
-        .to(".hero-bas", { opacity: 0, y: 40, ease: "none" }, 0);
+        .to(".hero-moka-entiere", { opacity: 0, scale: 1.15, ease: "none", duration: 0.45 }, 0)
+        .fromTo(".hero-moka", { scale: 0.9 }, { scale: 1.35, yPercent: 8, ease: "none" }, 0)
+        .fromTo(".hero-moka", { opacity: 0 }, { opacity: 1, ease: "none", duration: 0.45 }, 0)
+        .fromTo(".hero-grains", { yPercent: -20, opacity: 0 }, { yPercent: 30, opacity: 0.55, scale: 1, ease: "none" }, 0)
+        .to(".hero-bas", { opacity: 0, y: 40, ease: "none", duration: 0.3 }, 0);
 
       // Entrée au chargement
       gsap.from(".hero-gauche, .hero-droite", { y: 80, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.12 });
-      gsap.from(".hero-moka", { y: -120, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
+      gsap.from(".hero-moka-entiere", { y: -120, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
 
       // 2. Verser
       gsap.timeline({ scrollTrigger: { trigger: "#verser", start: "top bottom", end: "bottom top", scrub: 0.6 } })
@@ -125,15 +128,18 @@ export default function App() {
               <span className="hero-droite font-retro text-[clamp(4.5rem,13vw,13rem)] text-rouille">café</span>
             </h1>
 
-            <img
-              src={img("moka.webp")}
-              alt=""
-              className="hero-moka fondu pointer-events-none absolute top-[52%] left-1/2 z-20 w-[min(92vw,1000px,135vh)] -translate-x-1/2 -translate-y-1/2"
-            />
+            <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center pt-10 mix-blend-multiply">
+              <img
+                src={img("moka-entiere.webp")}
+                alt="Une cafetière moka dans laquelle tombent des grains de café"
+                className="hero-moka-entiere fondu col-start-1 row-start-1 w-[min(92vw,1000px,120vh)]"
+              />
+              <img src={img("moka.webp")} alt="" className="hero-moka fondu col-start-1 row-start-1 w-[min(92vw,1000px,120vh)]" />
+            </div>
             <img
               src={img("grains.webp")}
               alt=""
-              className="hero-grains fondu pointer-events-none absolute top-0 left-1/2 z-30 w-[min(110vw,1400px)] -translate-x-1/2"
+              className="hero-grains fondu pointer-events-none absolute inset-x-0 top-0 z-30 mx-auto w-[min(110vw,1400px)]"
             />
 
             <div className="hero-bas relative z-40 flex flex-wrap items-end justify-between gap-6">
