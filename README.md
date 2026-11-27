@@ -6,7 +6,8 @@ Un guide de 18 cafés de spécialité à Bruxelles, raconté au fil du scroll, a
 
 ## Fonctionnalités
 
-- **Page animée au scroll** (GSAP ScrollTrigger + Lenis) : les mots s'écartent autour de la cafetière moka, les grains passent devant, « doucement » glisse derrière la bouilloire, et les cartes d'envies arrivent autour de la tasse.
+- **Vidéo pilotée par le scroll** : une vidéo de 5 s (générée avec Kling) découpée en 121 images WebP et dessinée dans un `<canvas>`. Plus on descend, plus la cafetière moka s'ouvre puis éclate en grains, comme sur les pages produits d'Apple.
+- **Page animée au scroll** (GSAP ScrollTrigger + Lenis) : les mots s'écartent autour de la moka, « doucement » glisse derrière la bouilloire, et les cartes d'envies arrivent autour de la tasse.
 - **Photos fondues dans la page** : `mix-blend-mode: multiply` et un masque en dégradé font disparaître le fond des photos, ce qui laisse la typographie visible derrière les objets.
 - Un clic sur une envie filtre directement le guide.
 
@@ -22,7 +23,7 @@ Un guide de 18 cafés de spécialité à Bruxelles, raconté au fil du scroll, a
 - Tailwind CSS v4 (thème personnalisé via `@theme`)
 - GSAP ScrollTrigger, Lenis (défilement fluide)
 - react-leaflet, fonds de carte CARTO Voyager
-- Visuels générés par IA (Canva, ChatGPT) sur fond crème
+- Visuels générés par IA (Canva, ChatGPT, Kling) sur fond crème, couleurs harmonisées avec ffmpeg
 - Déploiement automatique sur GitHub Pages avec GitHub Actions
 
 ## Lancer en local
