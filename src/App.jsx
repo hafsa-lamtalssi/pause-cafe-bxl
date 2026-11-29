@@ -41,19 +41,112 @@ export default function App() {
 
   const canvasRef = useRef(null);
   const imagesRef = useRef([]);
+  const etatRef = useRef({ frame: 0 });
 
-  const dessiner = (i) => {
-    const canvas = canvasRef.current;
-    const image = imagesRef.current[i];
-    if (!canvas || !image?.complete || !image.naturalWidth) return;
-    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  // Grains supplémentaires qui s'éparpillent sur tout l'écran (positions en fraction de l'écran)
+  const grainsRef = useRef(
+    Array.from({ length: 70 }, (_, i) => {
+      const angle = (i / 70) * Math.PI * 2 + Math.random() * 0.6;
+      const portee = 0.55 + Math.random() * 0.75;
+      return {
+        dx: Math.cos(angle) * portee,
+        dy: Math.sin(angle) * portee * 0.85 - 0.1,
+        debut: 0.42 + Math.random() * 0.28,
+        taille: 0.014 + Math.random() * 0.022,
+        rot0: Math.random() * Math.PI * 2,
+        tours: (Math.random() - 0.5) * 6,
+        teinte: 20 + Math.random() * 8,
+        clair: 18 + Math.random() * 12,
+      };
+    })
+  );
+
+  const grain = (ctx, x, y, r, rot, teinte, clair) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
+    g.addColorStop(0, `hsl(${teinte} 38% ${clair + 16}%)`);
+    g.addColorStop(1, `hsl(${teinte} 48% ${clair}%)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.72, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `hsl(${teinte} 60% ${Math.max(clair - 14, 6)}%)`;
+    ctx.lineWidth = r * 0.14;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.78);
+    ctx.bezierCurveTo(r * 0.28, -r * 0.3, -r * 0.28, r * 0.3, 0, r * 0.78);
+    ctx.stroke();
+    ctx.restore();
   };
+
+  const dessiner = (f = etatRef.current.frame) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, W, H);
+
+    const image = imagesRef.current[Math.round(f)];
+    if (image?.complete && image.naturalWidth) {
+      const iw = image.naturalWidth, ih = image.naturalHeight;
+      // "cover" sur grand écran, sans trop zoomer sur mobile
+      const s = Math.min(Math.max(W / iw, H / ih), (1.7 * W) / iw);
+      const dw = iw * s, dh = ih * s;
+      const ox = (W - dw) / 2, oy = (H - dh) / 2 + H * 0.04;
+      ctx.drawImage(image, ox, oy, dw, dh);
+      // Sur mobile la vidéo ne remplit pas la hauteur : on fond ses bords haut et bas dans le blanc
+      if (oy > 0) {
+        const fondu = dh * 0.18;
+        const haut = ctx.createLinearGradient(0, oy, 0, oy + fondu);
+        haut.addColorStop(0, "#fff");
+        haut.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = haut;
+        ctx.fillRect(0, oy - 1, W, fondu + 1);
+        const bas = ctx.createLinearGradient(0, oy + dh, 0, oy + dh - fondu);
+        bas.addColorStop(0, "#fff");
+        bas.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = bas;
+        ctx.fillRect(0, oy + dh - fondu, W, fondu + 1);
+      }
+    }
+
+    const p = f / (FRAMES - 1);
+    const unite = Math.min(W, H * 1.6);
+    for (const g of grainsRef.current) {
+      const t = (p - g.debut) / (1 - g.debut);
+      if (t <= 0) continue;
+      const e = 1 - Math.pow(1 - Math.min(t, 1), 2.4);
+      const x = W / 2 + g.dx * W * 0.62 * e;
+      const y = H * 0.5 + g.dy * H * 0.75 * e + H * 0.18 * t * t;
+      const r = unite * g.taille * (0.35 + 0.65 * Math.min(t * 3, 1));
+      grain(ctx, x, y, r, g.rot0 + g.tours * e, g.teinte, g.clair);
+    }
+  };
+
+  const redimensionner = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(canvas.clientWidth * dpr);
+    canvas.height = Math.round(canvas.clientHeight * dpr);
+    dessiner();
+  };
+
+  useLayoutEffect(() => {
+    redimensionner();
+    window.addEventListener("resize", redimensionner);
+    return () => window.removeEventListener("resize", redimensionner);
+  }, []);
 
   useLayoutEffect(() => {
     imagesRef.current = Array.from({ length: FRAMES }, (_, i) => {
       const im = new Image();
       im.src = `${import.meta.env.BASE_URL}sequence/moka-${String(i + 1).padStart(3, "0")}.webp`;
-      if (i === 0) im.onload = () => dessiner(0);
+      if (i === 0) im.onload = () => dessiner();
       return im;
     });
   }, []);
@@ -85,13 +178,12 @@ export default function App() {
       gsap.from(".hero-video", { y: -80, opacity: 0, duration: 1.3, ease: "power3.out", delay: 0.2 });
 
       // La vidéo Kling, image par image, pilotée par le scroll
-      const etat = { frame: 0 };
+      const etat = etatRef.current;
       gsap.to(etat, {
         frame: FRAMES - 1,
-        snap: "frame",
         ease: "none",
         scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: 0.4 },
-        onUpdate: () => dessiner(Math.round(etat.frame)),
+        onUpdate: () => dessiner(etat.frame),
       });
 
       // 2. Verser
@@ -154,14 +246,12 @@ export default function App() {
               <span className="hero-droite font-retro text-[clamp(4.5rem,13vw,13rem)] text-rouille">café</span>
             </h1>
 
-            <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center pt-10 mix-blend-multiply">
+            <div className="pointer-events-none absolute inset-0 z-20 mix-blend-multiply">
               <canvas
                 ref={canvasRef}
-                width={1260}
-                height={720}
                 role="img"
                 aria-label="Une cafetière moka s'ouvre puis éclate en un nuage de grains de café"
-                className="hero-video fondu aspect-[1260/720] w-[min(94vw,1100px,140vh)]"
+                className="hero-video block h-full w-full"
               />
             </div>
 
