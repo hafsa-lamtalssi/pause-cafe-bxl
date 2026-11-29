@@ -61,32 +61,47 @@ export default function App() {
     })
   );
 
-  const grain = (ctx, x, y, r, rot, teinte, clair) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
-    g.addColorStop(0, `hsl(${teinte} 38% ${clair + 16}%)`);
-    g.addColorStop(1, `hsl(${teinte} 48% ${clair}%)`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.72, r, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = `hsl(${teinte} 60% ${Math.max(clair - 14, 6)}%)`;
-    ctx.lineWidth = r * 0.14;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.78);
-    ctx.bezierCurveTo(r * 0.28, -r * 0.3, -r * 0.28, r * 0.3, 0, r * 0.78);
-    ctx.stroke();
-    ctx.restore();
+  // Quelques grains pré-dessinés une seule fois (sprites), puis simplement copiés à chaque image
+  const spritesRef = useRef(null);
+  const sprites = () => {
+    if (spritesRef.current) return spritesRef.current;
+    const R = 64;
+    spritesRef.current = Array.from({ length: 6 }, (_, k) => {
+      const teinte = 20 + k * 1.5, clair = 18 + (k % 3) * 5;
+      const c = document.createElement("canvas");
+      c.width = c.height = R * 2 + 4;
+      const ctx = c.getContext("2d");
+      ctx.translate(R + 2, R + 2);
+      const r = R;
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
+      g.addColorStop(0, `hsl(${teinte} 38% ${clair + 16}%)`);
+      g.addColorStop(1, `hsl(${teinte} 48% ${clair}%)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.72, r, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `hsl(${teinte} 60% ${Math.max(clair - 14, 6)}%)`;
+      ctx.lineWidth = r * 0.14;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.78);
+      ctx.bezierCurveTo(r * 0.28, -r * 0.3, -r * 0.28, r * 0.3, 0, r * 0.78);
+      ctx.stroke();
+      return c;
+    });
+    return spritesRef.current;
   };
+
+  const ctxRef = useRef(null);
+  const dernierRef = useRef(-1);
+  const rafRef = useRef(0);
 
   const dessiner = (f = etatRef.current.frame) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = ctxRef.current || (ctxRef.current = canvas.getContext("2d", { alpha: false }));
     const W = canvas.width, H = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, W, H);
 
@@ -105,34 +120,55 @@ export default function App() {
         haut.addColorStop(0, "#fff");
         haut.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = haut;
-        ctx.fillRect(0, oy - 1, W, fondu + 1);
+        ctx.fillRect(0, 0, W, oy + fondu);
         const bas = ctx.createLinearGradient(0, oy + dh, 0, oy + dh - fondu);
         bas.addColorStop(0, "#fff");
         bas.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = bas;
-        ctx.fillRect(0, oy + dh - fondu, W, fondu + 1);
+        ctx.fillRect(0, oy + dh - fondu, W, H);
       }
     }
 
     const p = f / (FRAMES - 1);
     const unite = Math.min(W, H * 1.6);
-    for (const g of grainsRef.current) {
+    const sp = sprites();
+    grainsRef.current.forEach((g, i) => {
       const t = (p - g.debut) / (1 - g.debut);
-      if (t <= 0) continue;
+      if (t <= 0) return;
       const e = 1 - Math.pow(1 - Math.min(t, 1), 2.4);
       const x = W / 2 + g.dx * W * 0.62 * e;
       const y = H * 0.5 + g.dy * H * 0.75 * e + H * 0.18 * t * t;
       const r = unite * g.taille * (0.35 + 0.65 * Math.min(t * 3, 1));
-      grain(ctx, x, y, r, g.rot0 + g.tours * e, g.teinte, g.clair);
-    }
+      const rot = g.rot0 + g.tours * e;
+      const cos = Math.cos(rot), sin = Math.sin(rot), k = r / 64;
+      ctx.setTransform(cos * k, sin * k, -sin * k, cos * k, x, y);
+      ctx.drawImage(sp[i % sp.length], -66, -66);
+    });
+  };
+
+  // Une seule mise à jour par image d'écran, et seulement si quelque chose a bougé
+  const demanderDessin = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const f = etatRef.current.frame;
+      if (Math.abs(f - dernierRef.current) < 0.01) return;
+      dernierRef.current = f;
+      dessiner(f);
+    });
   };
 
   const redimensionner = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(canvas.clientWidth * dpr);
-    canvas.height = Math.round(canvas.clientHeight * dpr);
+    // La vidéo fait 1260 px de large : inutile de dessiner en très haute résolution
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const k = Math.min(dpr, 1800 / Math.max(canvas.clientWidth, 1));
+    const w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
+    if (w === canvas.width && h === canvas.height) return;
+    canvas.width = w;
+    canvas.height = h;
+    dernierRef.current = etatRef.current.frame;
     dessiner();
   };
 
@@ -146,7 +182,9 @@ export default function App() {
     imagesRef.current = Array.from({ length: FRAMES }, (_, i) => {
       const im = new Image();
       im.src = `${import.meta.env.BASE_URL}sequence/moka-${String(i + 1).padStart(3, "0")}.webp`;
+      im.decoding = "async";
       if (i === 0) im.onload = () => dessiner();
+      else im.onload = () => im.decode?.().catch(() => {});
       return im;
     });
   }, []);
@@ -183,7 +221,7 @@ export default function App() {
         frame: FRAMES - 1,
         ease: "none",
         scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom bottom", scrub: 0.4 },
-        onUpdate: () => dessiner(etat.frame),
+        onUpdate: demanderDessin,
       });
 
       // 2. Verser
@@ -207,6 +245,8 @@ export default function App() {
 
     return () => {
       ctx.revert();
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;
@@ -251,14 +291,15 @@ export default function App() {
                 ref={canvasRef}
                 role="img"
                 aria-label="Une cafetière moka s'ouvre puis éclate en un nuage de grains de café"
-                className="hero-video block h-full w-full"
+                className="hero-video block h-full w-full will-change-transform"
               />
             </div>
 
             <div className="hero-bas relative z-40 flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-[320px]">
                 <p className="text-[0.95rem] leading-relaxed">
-                  18 cafés de spécialité, du canal à Schaerbeek. On a fait le tri, à vous de choisir votre pause.
+                  Vous aussi, vous aimez votre pause café&nbsp;? Ce site regroupe les cafés de Bruxelles au même endroit&nbsp;:
+                  filtrez par quartier ou par envie, et trouvez votre prochaine adresse.
                 </p>
                 <div className="mt-5 flex items-center gap-3">
                   <button onClick={() => goTo("#carte")} className="min-h-12 rounded-full bg-moka px-6 text-sm font-semibold text-creme hover:bg-espresso">
