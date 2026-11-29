@@ -173,8 +173,9 @@ export default function Guide({ tags, setTags }) {
         <div className="relative min-h-[420px] overflow-hidden rounded-[2rem] lg:min-h-[640px]" aria-label="Carte des cafés">
           <MapContainer center={CENTER} zoom={13} scrollWheelZoom={false} className="absolute inset-0 h-full w-full">
             <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
             />
             {results.map((c) => (
               <Marker
