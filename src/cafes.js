@@ -1,4 +1,4 @@
-// Sélection établie à partir de visit.brussels et du Fooding (novembre 2026).
+// Sélection établie à partir de visit.brussels, du Fooding, d'Elle Belgique et de Bruzz (novembre 2026).
 // Les coordonnées sont approximatives (au niveau de la rue).
 
 export const TAGS = {
@@ -7,6 +7,7 @@ export const TAGS = {
   manger: "On y mange bien",
   laptop: "Pour travailler",
   original: "Pas comme ailleurs",
+  livres: "Café-librairie",
 };
 
 export const cafes = [
@@ -175,6 +176,51 @@ export const cafes = [
     coords: [50.8614, 4.3781],
     note: "Café torréfié à l'ancienne, brunch le week-end et terrasse.",
     tags: ["torref", "terrasse", "manger"],
+  },
+  {
+    id: "presse",
+    name: "Café de la Presse",
+    quartier: "Louise",
+    address: "Avenue Louise 493, 1050 Ixelles",
+    coords: [50.8188, 4.3712],
+    note: "Une institution de l'avenue Louise depuis 2010 : bon café, petit-déjeuner et brunch.",
+    tags: ["manger"],
+  },
+  {
+    id: "sablon",
+    name: "Café du Sablon",
+    quartier: "Sablon",
+    address: "Rue de la Régence 26, 1000 Bruxelles",
+    coords: [50.84, 4.3555],
+    note: "Le petit frère du Café de la Presse, face à l'église du Sablon. Idéal pour un brunch.",
+    tags: ["manger"],
+  },
+  {
+    id: "replica",
+    name: "Replica Books & Coffee",
+    quartier: "Molenbeek",
+    address: "Rue de l'Escaut 61, 1080 Molenbeek-Saint-Jean",
+    coords: [50.8605, 4.3405],
+    note: "Café-librairie indépendant : romans, essais et poésie, café Wide Awake et plats maison.",
+    tags: ["livres", "original", "manger"],
+  },
+  {
+    id: "wayne",
+    name: "The Wayne",
+    quartier: "Louise",
+    address: "Rue Van Eyck 30, 1050 Ixelles",
+    coords: [50.8263, 4.363],
+    note: "Café de qualité dans un intérieur très photogénique.",
+    tags: [],
+  },
+  {
+    id: "barkboy",
+    name: "Barkboy",
+    quartier: "Congrès",
+    address: "Rue de l'Enseignement 20, 1000 Bruxelles",
+    coords: [50.8495, 4.3635],
+    note: "Bar à café connu pour son café en canette, avec des torréfacteurs petits et grands.",
+    tags: ["original"],
   },
 ];
 

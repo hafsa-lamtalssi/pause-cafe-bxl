@@ -1,6 +1,6 @@
 # Pause — où prendre un café à Bruxelles
 
-Un guide de 18 cafés de spécialité à Bruxelles, raconté au fil du scroll, avec filtres et carte interactive.
+Un guide de 23 cafés à Bruxelles, raconté au fil du scroll, avec filtres et carte interactive.
 
 👉 **Site en ligne :** https://hafsa-lamtalssi.github.io/pause-cafe-bxl/
 
