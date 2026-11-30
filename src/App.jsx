@@ -8,13 +8,13 @@ import { cafes } from "./cafes.js";
 gsap.registerPlugin(ScrollTrigger);
 
 const img = (name) => `${import.meta.env.BASE_URL}img/${name}`;
-const FRAMES = 121;
+const FRAMES = 110;
 const count = (tag) => cafes.filter((c) => c.tags.includes(tag)).length;
 
 const ENVIES = [
   { tag: "terrasse", kicker: "Terrasse", label: "Au soleil", desc: "Pour les jours où Bruxelles sort le soleil." },
   { tag: "torref", kicker: "Torréfié ici", label: "Grillé sur place", desc: "Le café torréfié par ceux qui le servent." },
-  { tag: "laptop", kicker: "Laptop", label: "Pour travailler", desc: "Une table, de la place, personne ne vous presse." },
+  { tag: "laptop", kicker: "Laptop", label: "Pour travailler", desc: "Une table, de la place, personne ne te presse." },
   { tag: "original", kicker: "Original", label: "Pas comme ailleurs", desc: "Vinyles, décor d'horreur, espresso du monde." },
 ];
 
@@ -213,9 +213,9 @@ export default function App() {
 
       <main>
         {/* 1. HERO */}
-        <section id="hero" aria-label="Accueil" className="relative h-[320vh]">
+        <section id="hero" aria-label="Accueil" className="relative h-[230vh]">
           <div className="sticky top-0 flex h-screen flex-col justify-between overflow-hidden bg-creme px-5 pt-24 pb-8 md:px-12">
-            <p className="text-xs font-semibold tracking-[0.08em]">BRUXELLES <span className="mx-2">›</span> CAFÉS DE SPÉCIALITÉ</p>
+            <p className="relative z-30 text-xs font-semibold tracking-[0.08em]">BRUXELLES <span className="mx-2">›</span> CAFÉS DE SPÉCIALITÉ</p>
 
             <h1 className="relative z-10 flex flex-wrap items-baseline justify-between gap-x-10 leading-[0.85] font-normal">
               <span className="hero-gauche font-bloc text-[clamp(4.5rem,13vw,13rem)]">PAUSE</span>
@@ -234,8 +234,8 @@ export default function App() {
             <div className="hero-bas relative z-40 flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-[320px]">
                 <p className="text-[0.95rem] leading-relaxed">
-                  Vous aussi, vous aimez votre pause café&nbsp;? Ce site regroupe les cafés de Bruxelles au même endroit&nbsp;:
-                  filtrez par quartier ou par envie, et trouvez votre prochaine adresse.
+                  Toi aussi, tu aimes ta pause café&nbsp;? Ce site regroupe les cafés de Bruxelles au même endroit&nbsp;:
+                  filtre par quartier ou par envie, et trouve ta prochaine adresse.
                 </p>
                 <div className="mt-5 flex items-center gap-3">
                   <button onClick={() => goTo("#carte")} className="min-h-12 rounded-full bg-moka px-6 text-sm font-semibold text-creme hover:bg-espresso">
@@ -336,7 +336,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-moka/10 px-5 py-6 text-sm text-grain md:px-12">
-        Adresses tirées de visit.brussels et du Fooding (novembre 2026). Les horaires changent : vérifiez avant de vous déplacer.
+        Adresses tirées de visit.brussels et du Fooding (novembre 2026). Les horaires changent : vérifie avant de te déplacer.
         Projet réalisé par Hafsa Lamtalssi.
       </footer>
     </div>

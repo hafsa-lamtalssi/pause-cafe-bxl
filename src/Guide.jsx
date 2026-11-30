@@ -65,7 +65,7 @@ export default function Guide({ tags, setTags }) {
         <span className="font-retro text-[clamp(3rem,6vw,5.5rem)] text-rouille">aller</span>
       </h2>
       <p className="mt-3 max-w-[48ch] text-lg text-grain">
-        Filtrez par envie ou par quartier, puis cliquez sur un café pour le voir sur la carte.
+        Filtre par envie ou par quartier, puis touche un café pour voir son adresse, ses horaires et l’itinéraire.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Envies">
@@ -88,7 +88,7 @@ export default function Guide({ tags, setTags }) {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(340px,420px)_1fr]">
-        <div className="flex min-w-0 flex-col">
+        <div className="order-2 flex min-w-0 flex-col lg:order-none">
           <div className="flex gap-2">
             <label className="sr-only" htmlFor="q">Rechercher un café</label>
             <input
@@ -128,10 +128,10 @@ export default function Guide({ tags, setTags }) {
           {results.length === 0 ? (
             <div className="py-8">
               <p className="text-lg font-semibold">Aucun café ne correspond à tous ces filtres.</p>
-              <p className="mt-1 text-grain">Retirez une envie ou changez de quartier.</p>
+              <p className="mt-1 text-grain">Retire une envie ou change de quartier.</p>
             </div>
           ) : (
-            <ul className="mt-2 max-h-[560px] overflow-y-auto pr-1" data-lenis-prevent>
+            <ul className="mt-2 max-h-[480px] overflow-y-auto pr-1 lg:max-h-[560px]" data-lenis-prevent>
               {results.map((c) => {
                 const open = c.id === selectedId;
                 return (
@@ -170,7 +170,7 @@ export default function Guide({ tags, setTags }) {
           )}
         </div>
 
-        <div className="relative min-h-[420px] overflow-hidden rounded-[2rem] lg:min-h-[640px]" aria-label="Carte des cafés">
+        <div className="relative order-1 min-h-[360px] overflow-hidden rounded-[2rem] lg:order-none lg:min-h-[640px]" aria-label="Carte des cafés">
           <MapContainer center={CENTER} zoom={13} scrollWheelZoom={false} className="absolute inset-0 h-full w-full">
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
