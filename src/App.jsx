@@ -336,7 +336,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-moka/10 px-5 py-6 text-sm text-grain md:px-12">
-        Adresses tirées de visit.brussels et du Fooding (novembre 2026). Les horaires changent : vérifie avant de te déplacer.
+        Adresses tirées de visit.brussels, du Fooding, d’Elle Belgique et de Bruzz (novembre 2026). Les horaires changent : vérifie avant de te déplacer.
         Projet réalisé par Hafsa Lamtalssi.
       </footer>
     </div>
