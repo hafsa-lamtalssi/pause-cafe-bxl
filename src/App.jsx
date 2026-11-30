@@ -43,55 +43,6 @@ export default function App() {
   const imagesRef = useRef([]);
   const etatRef = useRef({ frame: 0 });
 
-  // Grains supplémentaires qui s'éparpillent sur tout l'écran (positions en fraction de l'écran)
-  const grainsRef = useRef(
-    Array.from({ length: 70 }, (_, i) => {
-      const angle = (i / 70) * Math.PI * 2 + Math.random() * 0.6;
-      const portee = 0.55 + Math.random() * 0.75;
-      return {
-        dx: Math.cos(angle) * portee,
-        dy: Math.sin(angle) * portee * 0.85 - 0.1,
-        debut: 0.42 + Math.random() * 0.28,
-        taille: 0.014 + Math.random() * 0.022,
-        rot0: Math.random() * Math.PI * 2,
-        tours: (Math.random() - 0.5) * 6,
-        teinte: 20 + Math.random() * 8,
-        clair: 18 + Math.random() * 12,
-      };
-    })
-  );
-
-  // Quelques grains pré-dessinés une seule fois (sprites), puis simplement copiés à chaque image
-  const spritesRef = useRef(null);
-  const sprites = () => {
-    if (spritesRef.current) return spritesRef.current;
-    const R = 64;
-    spritesRef.current = Array.from({ length: 6 }, (_, k) => {
-      const teinte = 20 + k * 1.5, clair = 18 + (k % 3) * 5;
-      const c = document.createElement("canvas");
-      c.width = c.height = R * 2 + 4;
-      const ctx = c.getContext("2d");
-      ctx.translate(R + 2, R + 2);
-      const r = R;
-      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
-      g.addColorStop(0, `hsl(${teinte} 38% ${clair + 16}%)`);
-      g.addColorStop(1, `hsl(${teinte} 48% ${clair}%)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.72, r, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `hsl(${teinte} 60% ${Math.max(clair - 14, 6)}%)`;
-      ctx.lineWidth = r * 0.14;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.78);
-      ctx.bezierCurveTo(r * 0.28, -r * 0.3, -r * 0.28, r * 0.3, 0, r * 0.78);
-      ctx.stroke();
-      return c;
-    });
-    return spritesRef.current;
-  };
-
   const ctxRef = useRef(null);
   const dernierRef = useRef(-1);
   const rafRef = useRef(0);
@@ -129,21 +80,6 @@ export default function App() {
       }
     }
 
-    const p = f / (FRAMES - 1);
-    const unite = Math.min(W, H * 1.6);
-    const sp = sprites();
-    grainsRef.current.forEach((g, i) => {
-      const t = (p - g.debut) / (1 - g.debut);
-      if (t <= 0) return;
-      const e = 1 - Math.pow(1 - Math.min(t, 1), 2.4);
-      const x = W / 2 + g.dx * W * 0.62 * e;
-      const y = H * 0.5 + g.dy * H * 0.75 * e + H * 0.18 * t * t;
-      const r = unite * g.taille * (0.35 + 0.65 * Math.min(t * 3, 1));
-      const rot = g.rot0 + g.tours * e;
-      const cos = Math.cos(rot), sin = Math.sin(rot), k = r / 64;
-      ctx.setTransform(cos * k, sin * k, -sin * k, cos * k, x, y);
-      ctx.drawImage(sp[i % sp.length], -66, -66);
-    });
   };
 
   // Une seule mise à jour par image d'écran, et seulement si quelque chose a bougé
@@ -226,8 +162,8 @@ export default function App() {
 
       // 2. Verser
       gsap.timeline({ scrollTrigger: { trigger: "#verser", start: "top bottom", end: "bottom top", scrub: 0.6 } })
-        .fromTo(".verser-mot", { xPercent: -25 }, { xPercent: 10, ease: "none" }, 0)
-        .fromTo(".doucement-mot", { xPercent: 25 }, { xPercent: -10, ease: "none" }, 0)
+        .fromTo(".verser-mot", { xPercent: -6 }, { xPercent: 3, ease: "none" }, 0)
+        .fromTo(".doucement-mot", { xPercent: 6 }, { xPercent: -3, ease: "none" }, 0)
         .fromTo(".verser-img", { yPercent: 12, scale: 1.08 }, { yPercent: -6, scale: 1, ease: "none" }, 0);
 
       // 3. Sip
@@ -322,14 +258,14 @@ export default function App() {
         {/* 2. VERSER */}
         <section id="verser" aria-labelledby="verser-titre" className="relative overflow-hidden bg-creme pt-24 pb-10">
           <p className="px-5 text-xs font-semibold tracking-[0.08em] md:px-12">TORRÉFIÉ À BRUXELLES</p>
-          <h2 id="verser-titre" className="relative z-0 mt-2 font-normal leading-[0.82]">
+          <h2 id="verser-titre" className="relative z-20 mt-2 font-normal leading-[0.95]">
             <span className="verser-mot block px-5 font-bloc text-[clamp(3.5rem,10vw,9.5rem)] md:px-12">VERSER</span>
-            <span className="doucement-mot block pr-5 text-right font-retro text-[clamp(5rem,17vw,16rem)] text-caramel md:pr-12">doucement</span>
+            <span className="doucement-mot block pr-5 text-right font-retro text-[clamp(3.6rem,12vw,12rem)] text-caramel md:pr-12">doucement</span>
           </h2>
           <img
             src={img("verser.webp")}
             alt="Une bouilloire verse de l'eau chaude sur un filtre V60 posé sur une carafe, à côté d'un pot en terre cuite et de grains de café"
-            className="verser-img fondu relative z-10 -mt-[12vw] w-full"
+            className="verser-img fondu relative z-10 -mt-[3vw] w-full"
           />
           <p className="mx-auto mt-4 max-w-[52ch] px-5 text-center text-lg text-grain">
             V60, espresso ou batch brew : les adresses de ce guide servent des cafés de saison, torréfiés avec soin.
