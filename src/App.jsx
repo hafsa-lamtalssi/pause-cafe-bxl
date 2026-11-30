@@ -342,8 +342,10 @@ export default function App() {
             <path d="M0 50 Q 180 0 360 50 T 720 50 T 1080 50 T 1440 50 T 1800 50 T 2160 50 T 2520 50 T 2880 50 V 100 H 0 Z" fill="#3B2216" />
           </svg>
         </div>
-        <section id="sip" aria-label="Siroter" className="bg-espresso px-5 py-16 text-center text-creme md:px-12">
-          <p className="sip-mot font-retro text-[clamp(7rem,20vw,19rem)] leading-[0.85]">Sip</p>
+        <section id="sip" aria-label="Ta pause café" className="bg-espresso px-5 py-16 text-center text-creme md:px-12">
+          <p className="sip-mot font-retro text-[clamp(4rem,12vw,12rem)] leading-[0.95]">
+            Ta pause <span className="whitespace-nowrap text-caramel">café</span>
+          </p>
           <p className="mx-auto mt-6 max-w-[40ch] text-lg text-creme/75">
             Espresso au comptoir, filtre en terrasse ou flat white devant le laptop.
           </p>
